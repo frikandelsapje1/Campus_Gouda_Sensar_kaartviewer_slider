@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campus Gouda - kaartviewer</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.6.1/ol.css">
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        align-items: center;
+        background: #fff;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+      }
+
+      h1 {
+        font-size: 1.1rem;
+        margin: 0;
+      }
+
+      #status {
+        color: #444;
+        font-size: 0.9rem;
+        text-align: right;
+      }
+
+      #map {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+
+      @media (max-width: 600px) {
+        header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 0.35rem;
+        }
+
+        #status {
+          text-align: left;
+        }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/ol@10.6.1/dist/ol.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Campus Gouda - maaiveld grid</h1>
+      <div id="status" role="status" aria-live="polite">GeoJSON laden...</div>
+    </header>
+    <main id="map" aria-label="Kaart met de GeoJSON-laag"></main>
+
+    <script type="module">
+      const status = document.getElementById('status');
+      const vectorSource = new ol.source.Vector();
+      const geoJsonUrl = './geopackage/mijn_laag_gouda.geojson';
+
+      const vectorLayer = new ol.layer.Vector({
+        source: vectorSource,
+        style: new ol.style.Style({
+          fill: new ol.style.Fill({color: 'rgba(25, 118, 210, 0.18)'}),
+          stroke: new ol.style.Stroke({color: '#1976d2', width: 1}),
+          image: new ol.style.Circle({
+            radius: 4,
+            fill: new ol.style.Fill({color: '#1976d2'}),
+            stroke: new ol.style.Stroke({color: '#fff', width: 1})
+          })
+        })
+      });
+
+      const map = new ol.Map({
+        target: 'map',
+        layers: [
+          new ol.layer.Tile({source: new ol.source.OSM()}),
+          vectorLayer
+        ],
+        view: new ol.View({
+          center: ol.proj.fromLonLat([4.7, 52.0]),
+          zoom: 8
+        })
+      });
+
+      try {
+        const response = await fetch(geoJsonUrl);
+        if (!response.ok) {
+          throw new Error(`Laden mislukt: HTTP ${response.status}`);
+        }
+
+        const geoJson = await response.json();
+        const features = new ol.format.GeoJSON().readFeatures(geoJson, {
+          featureProjection: map.getView().getProjection()
+        });
+        vectorSource.addFeatures(features);
+
+        if (features.length > 0) {
+          map.getView().fit(vectorSource.getExtent(), {
+            padding: [40, 40, 40, 40],
+            maxZoom: 17
+          });
+        }
+
+        status.textContent = `${features.length.toLocaleString('nl-NL')} objecten geladen`;
+      } catch (error) {
+        console.error('De GeoJSON-laag kon niet worden geladen:', error);
+        status.textContent = 'Laden mislukt. Controleer of de lokale server draait en het GeoJSON-bestand bestaat.';
+      }
+    </script>
+  </body>
+</html>

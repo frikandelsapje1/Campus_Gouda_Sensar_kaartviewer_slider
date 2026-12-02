@@ -1,0 +1,2 @@
+geopackage/CampusGouda_MiddenHolland_50m_Grid.gpkg filter=lfs diff=lfs merge=lfs -text
+geopackage/mijn_laag.geojson filter=lfs diff=lfs merge=lfs -text
